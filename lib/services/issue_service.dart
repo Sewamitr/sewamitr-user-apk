@@ -1,30 +1,74 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import '../models/issue_model.dart';
 import 'notification_service.dart';
 
 class IssueService {
   final _supabase = Supabase.instance.client;
 
-  Future<String> uploadFile(File file, String path) async {
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.path.split('/').last}';
-    final fullPath = '$path/$fileName';
+  Future<String> uploadFile(XFile file, String path, String issueId) async {
+    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.name}';
+    final fullPath = '$path/$issueId/$fileName';
     
-    await _supabase.storage.from('sewamitr').upload(fullPath, file);
-    return _supabase.storage.from('sewamitr').getPublicUrl(fullPath);
+    try {
+      final bytes = await file.readAsBytes();
+      await _supabase.storage.from('sewamitr').uploadBinary(
+        fullPath,
+        bytes,
+        fileOptions: const FileOptions(upsert: true),
+      );
+      return _supabase.storage.from('sewamitr').getPublicUrl(fullPath);
+    } catch (e) {
+      print('Upload error: $e');
+      rethrow;
+    }
   }
 
-  Future<String> uploadFileBytes(Uint8List bytes, String fileName, String path) async {
+  Future<String> uploadFileBytes(Uint8List bytes, String fileName, String path, String issueId) async {
     final fullFileName = '${DateTime.now().millisecondsSinceEpoch}_$fileName';
-    final fullPath = '$path/$fullFileName';
+    final fullPath = '$path/$issueId/$fullFileName';
     
-    await _supabase.storage.from('sewamitr').uploadBinary(fullPath, bytes);
+    await _supabase.storage.from('sewamitr').uploadBinary(
+      fullPath, 
+      bytes,
+      fileOptions: const FileOptions(upsert: true),
+    );
     return _supabase.storage.from('sewamitr').getPublicUrl(fullPath);
   }
 
-  Future<void> createIssue(IssueModel issue) async {
-    await _supabase.from('issues').insert(issue.toMap());
+  Future<String> createIssue(IssueModel issue) async {
+    final response = await _supabase.from('issues').insert(issue.toMap()).select('id').single();
+    return response['id'];
+  }
+
+  Future<void> updateIssueMedia(String issueId, List<String> mediaUrls, String? audioUrl) async {
+    await _supabase.from('issues').update({
+      'media_urls': mediaUrls,
+      'audio_url': audioUrl,
+    }).eq('id', issueId);
+  }
+
+  Future<void> deleteIssue(String issueId) async {
+    // Delete from storage
+    try {
+      final issueFiles = await _supabase.storage.from('sewamitr').list(path: 'issues/$issueId');
+      if (issueFiles.isNotEmpty) {
+        final issuePaths = issueFiles.map((f) => 'issues/$issueId/${f.name}').toList();
+        await _supabase.storage.from('sewamitr').remove(issuePaths);
+      }
+      
+      final audioFiles = await _supabase.storage.from('sewamitr').list(path: 'audio/$issueId');
+      if (audioFiles.isNotEmpty) {
+        final audioPaths = audioFiles.map((f) => 'audio/$issueId/${f.name}').toList();
+        await _supabase.storage.from('sewamitr').remove(audioPaths);
+      }
+    } catch (e) {
+      print('Storage delete error: $e');
+    }
+    // Delete from database
+    await _supabase.from('issues').delete().eq('id', issueId);
   }
 
   Future<List<IssueModel>> getUserIssues(String userId) async {
@@ -33,6 +77,8 @@ class IssueService {
         .select()
         .eq('user_id', userId)
         .order('created_at', ascending: false);
+    
+    if (response == null) return [];
     
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
@@ -45,6 +91,8 @@ class IssueService {
         .select()
         .order('created_at', ascending: false);
     
+    if (response == null) return [];
+
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
         .toList();
@@ -57,6 +105,8 @@ class IssueService {
       'radius_km': radiusKm,
     });
     
+    if (response == null) return [];
+
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
         .toList();
@@ -105,12 +155,12 @@ class IssueService {
       
       // Add vote
       await _supabase.from('votes').insert({
-        'issue_id': int.parse(issueId),
+        'issue_id': issueId,
         'user_id': userId,
       });
       
       // Increment upvote count
-      await _supabase.rpc('upvote_issue', params: {'issue_id': int.parse(issueId)});
+      await _supabase.rpc('upvote_issue', params: {'issue_id': issueId});
       
       return true;
     } catch (e) {
@@ -125,12 +175,33 @@ class IssueService {
           .select('issue_id')
           .eq('user_id', userId);
       
+      if (response == null) return {};
+
       return (response as List)
           .map((data) => data['issue_id'].toString())
           .toSet();
     } catch (e) {
       // Return empty set if votes table doesn't exist yet
       return {};
+    }
+  }
+
+  Future<Map<String, int>> getCommunityStats() async {
+    try {
+      final response = await _supabase.rpc('get_community_stats');
+      if (response != null && response is List && response.isNotEmpty) {
+        final data = response.first;
+        if (data != null) {
+          return {
+            'total_users': (data['total_users'] ?? 0) as int,
+            'total_issues': (data['total_issues'] ?? 0) as int,
+            'resolved_issues': (data['resolved_issues'] ?? 0) as int,
+          };
+        }
+      }
+      return {'total_users': 0, 'total_issues': 0, 'resolved_issues': 0};
+    } catch (e) {
+      return {'total_users': 0, 'total_issues': 0, 'resolved_issues': 0};
     }
   }
 }

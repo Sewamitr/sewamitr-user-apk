@@ -47,7 +47,7 @@ class NotificationService extends ChangeNotifier {
     if (title.isNotEmpty) {
       await _supabase.from('notifications').insert({
         'user_id': userId,
-        'issue_id': int.parse(issueId),
+        'issue_id': issueId,
         'title': title,
         'message': message,
         'type': 'progress',

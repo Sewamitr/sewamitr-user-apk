@@ -93,8 +93,11 @@ class LanguageService extends ChangeNotifier {
       'water': 'Water',
       'electricity': 'Electricity',
       'garbage': 'Garbage',
-      'streetlight': 'Street Light',
+      'street_light': 'Street Light',
       'drainage': 'Drainage',
+      'park': 'Park',
+      'traffic': 'Traffic',
+      'noise': 'Noise',
       'other': 'Other',
       'submit': 'Submit',
       'camera': 'Camera',
@@ -122,6 +125,7 @@ class LanguageService extends ChangeNotifier {
       'trending': 'Trending',
       'highest_priority': 'Highest Priority',
       'new': 'New',
+      'issues_nearby': 'issues nearby',
       
       // General
       'logout': 'Logout',
@@ -138,6 +142,15 @@ class LanguageService extends ChangeNotifier {
       'notifications': 'Notifications',
       'mark_all_read': 'Mark All Read',
       'no_notifications': 'No notifications',
+      'change_language': 'Language',
+      'help_support': 'Help & Support',
+      'sign_out': 'Sign Out',
+      'view_all': 'View All',
+      'submit_report': 'Submit Report',
+      'please_enter_description': 'Please enter a description',
+      'feature_coming_soon': 'Feature coming soon!',
+      'select_language': 'Select Language',
+      'profile_picture_updated': 'Profile picture updated!',
     },
     'hi': {
       // Auth
@@ -216,8 +229,11 @@ class LanguageService extends ChangeNotifier {
       'water': 'पानी',
       'electricity': 'बिजली',
       'garbage': 'कचरा',
-      'streetlight': 'स्ट्रीट लाइट',
+      'street_light': 'स्ट्रीट लाइट',
       'drainage': 'जल निकासी',
+      'park': 'पार्क',
+      'traffic': 'यातायात',
+      'noise': 'शोर',
       'other': 'अन्य',
       'submit': 'जमा करें',
       'camera': 'कैमरा',
@@ -245,6 +261,7 @@ class LanguageService extends ChangeNotifier {
       'trending': 'ट्रेंडिंग',
       'highest_priority': 'उच्चतम प्राथमिकता',
       'new': 'नया',
+      'issues_nearby': 'आस-पास की समस्याएं',
       
       // General
       'logout': 'लॉगआउट',
@@ -261,6 +278,15 @@ class LanguageService extends ChangeNotifier {
       'notifications': 'सूचनाएं',
       'mark_all_read': 'सभी को पढ़ा हुआ चिह्नित करें',
       'no_notifications': 'कोई सूचना नहीं',
+      'change_language': 'भाषा',
+      'help_support': 'सहायता और समर्थन',
+      'sign_out': 'साइन आउट',
+      'view_all': 'सभी देखें',
+      'submit_report': 'रिपोर्ट जमा करें',
+      'please_enter_description': 'कृपया विवरण दर्ज करें',
+      'feature_coming_soon': 'फीचर जल्द आ रहा है!',
+      'select_language': 'भाषा चुनें',
+      'profile_picture_updated': 'प्रोफाइल फोटो अपडेट किया गया!',
     },
   };
 

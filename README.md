@@ -2,92 +2,87 @@
 
 A Flutter mobile app for reporting and tracking civic issues with real-time updates, community engagement, and government integration.
 
-## Features
+## 🚀 Features
 
 - 📧 Email/Password Authentication
 - 🌍 Multi-language Support (English/Hindi)
 - 📸 Issue Reporting with Photos & Audio
 - 🗺️ OpenStreetMap Integration (No API Key Required)
 - 📍 Location-based Issue Tracking
-- 👥 Community Feed & Voting
+- 👥 Community Feed & One-Time Voting
+- 🔔 In-App Notifications for Progress Updates
 - 🎯 Real-time Issue Status Updates
 - 🏆 Gamification System
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 - **Frontend**: Flutter 3.0+
 - **Backend**: Supabase (PostgreSQL, Storage, Auth)
 - **Maps**: OpenStreetMap via flutter_map
 - **State Management**: Provider
+- **Security**: ProGuard, HTTPS enforcement, RLS policies
 
-## Prerequisites
+## 📋 Prerequisites
 
-- Flutter SDK 3.0 or higher
+- Flutter SDK 3.0+
 - Dart SDK
 - Android Studio / VS Code
-- Supabase Account (Free tier available)
+- Supabase Account (Free tier)
 
-## Quick Setup
+## ⚡ Quick Setup
 
-### 1. Clone Repository
+### 1. Clone & Install
 
 ```bash
 git clone <repository-url>
 cd sewamitr
-```
-
-### 2. Install Dependencies
-
-```bash
 flutter pub get
 ```
 
-### 3. Setup Supabase
+### 2. Setup Supabase
 
-Follow the detailed instructions in [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
+1. Create project at [supabase.com](https://supabase.com)
+2. Run SQL from `db.sql` file
+3. Create storage bucket: "sewamitr" (public)
+4. Copy Project URL and anon key
 
-**Quick steps:**
-1. Create Supabase project
-2. Run SQL from `SUPABASE_SETUP.md`
-3. Create storage bucket named "sewamitr"
-4. Get your URL and anon key
-
-### 4. Configure App
-
-Create `.env` file from example:
+### 3. Configure Environment
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and add your Supabase credentials:
-
+Edit `.env`:
 ```
 SUPABASE_URL=https://your-project-id.supabase.co
-SUPABASE_ANON_KEY=your-anon-key-here
+SUPABASE_ANON_KEY=your-anon-key
 ```
 
-### 5. Run App
+### 4. Run
 
 ```bash
 flutter run
 ```
 
-### 6. Build APK
+### 5. Build Optimized APK
 
 ```bash
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-APK location: `build/app/outputs/flutter-apk/app-release.apk`
+APKs: `build/app/outputs/flutter-apk/`
+- `app-armeabi-v7a-release.apk` (~18-22 MB)
+- `app-arm64-v8a-release.apk` (~18-22 MB)
+- `app-x86_64-release.apk` (~18-22 MB)
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 lib/
 ├── models/              # Data models
 │   ├── issue_model.dart
-│   └── user_model.dart
+│   ├── user_model.dart
+│   └── notification_model.dart
 ├── screens/             # UI screens
 │   ├── auth/           # Login & Signup
 │   ├── dashboard/      # Main app screens
@@ -95,114 +90,202 @@ lib/
 ├── services/            # Business logic
 │   ├── auth_service.dart
 │   ├── issue_service.dart
+│   ├── notification_service.dart
 │   ├── location_service.dart
 │   └── language_service.dart
 ├── widgets/             # Reusable components
-│   ├── audio_recorder_widget.dart
-│   └── osm_feed_map.dart
+├── theme/              # App theme
 └── main.dart           # App entry point
 ```
 
-## Key Features Explained
+## 🎯 Key Features
 
 ### 1. Issue Reporting
-- Capture photos or select from gallery
-- Record audio descriptions
-- Pin location on map
-- Categorize issues (road, water, electricity, etc.)
+- 📷 Multiple photo upload (camera/gallery)
+- 🎤 Compressed audio descriptions (64kbps AAC)
+- 📍 Map-based location pinning
+- 🏷️ Category selection (road, water, electricity, etc.)
+- 🗜️ Auto image compression (70% quality, 1024x1024)
+- 📸 Issue-based storage organization
+- 🗑️ Delete reported issues
 
 ### 2. Community Feed
-- View nearby issues (1km radius)
-- Filter by trending, priority, or new
-- Upvote issues
-- Real-time map view
+- 🗺️ View nearby issues (1km radius)
+- 🔥 Filter: trending, priority, new
+- 👍 One-time upvoting system
+- 🗺️ Real-time map view
+- 👥 Accurate citizen count (only active reporters)
 
-### 3. Location Services
-- OpenStreetMap integration (no API key needed)
-- Tap-to-pin location selection
-- Automatic address lookup (on mobile)
-- Distance calculation
+### 3. Notifications
+- 🔔 Progress milestone alerts (25%, 50%, 75%, 100%)
+- 📬 Unread badge counter
+- ✅ Mark as read functionality
+- ⏰ Smart time formatting
 
-### 4. Audio Recording
-- Record voice descriptions
-- Automatic upload to Supabase storage
-- Playback support
+### 4. Location Services
+- 🗺️ OpenStreetMap (no API key)
+- 📍 Tap-to-pin selection
+- 🏠 Auto address lookup
+- 📏 Distance calculation
 
-## Customization
+### 5. Security
+- 🔒 HTTPS enforcement
+- 🛡️ ProGuard obfuscation
+- 🔐 Row Level Security (RLS)
+- 🚫 Backup disabled
 
-### Change App Icon & Splash Screen
+## 🎨 Customization
 
-1. Place your logo (512x512 PNG) at: `assets/images/logo.png`
-2. Run:
+### App Icon & Splash
+
+1. Replace `assets/images/logo.png` (512x512)
+2. Replace `assets/images/splash.mp4` (video animation)
+3. Run:
 ```bash
 flutter pub run flutter_launcher_icons
 flutter build apk --release
 ```
 
-### Change Colors
+### Theme Colors
 
-Edit `lib/main.dart`:
+Edit `lib/theme/app_theme.dart`:
 ```dart
-colorScheme: ColorScheme.fromSeed(
-  seedColor: const Color(0xFF2196F3), // Change this
-),
+static const primary = Color(0xFF8A7BF0); // Purple
+static const accent = Color(0xFF9B8DF2);
 ```
 
-## Troubleshooting
+## 🐛 Troubleshooting
 
-### Audio Recording Not Working
+### Audio Recording Issues
 ```bash
-flutter clean
-flutter pub get
-flutter run
+flutter clean && flutter pub get && flutter run
 ```
-(Full rebuild required for native plugins)
 
 ### Map Not Loading
 - Check internet connection
-- OpenStreetMap tiles load from internet
-- On web, address lookup shows coordinates only
+- OSM tiles require internet
+- Web: shows coordinates only
 
 ### Build Errors
 ```bash
 flutter clean
 flutter pub get
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-## Dependencies
+### Video Not Playing
+- Do full restart (not hot reload)
+- Check `assets/images/splash.mp4` exists
+- Verify `pubspec.yaml` includes assets
+
+### RLS Policy Errors
+- Verify all SQL from `db.sql` is executed
+- Check user is authenticated
+- Ensure `user_id` matches `auth.uid()`
+
+## 📦 Key Dependencies
 
 ```yaml
-dependencies:
-  flutter_map: ^6.2.1          # OpenStreetMap
-  supabase_flutter: ^2.3.4     # Backend
-  provider: ^6.1.1             # State management
-  geolocator: ^10.1.1          # Location
-  image_picker: ^1.0.7         # Photos
-  record: ^5.2.1               # Audio
-  permission_handler: ^11.4.0  # Permissions
+supabase_flutter: ^2.3.4     # Backend
+flutter_map: ^6.2.1          # Maps
+provider: ^6.1.1             # State
+geolocator: ^10.1.1          # Location
+image_picker: ^1.0.7         # Photos
+record: ^5.2.1               # Audio
+video_player: ^2.8.2         # Splash video
+flutter_dotenv: ^5.1.0       # Environment
 ```
 
-## Contributing
+## 🔒 Security Features
 
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
+### Implemented
+- ✅ HTTPS enforcement
+- ✅ ProGuard code obfuscation
+- ✅ Resource shrinking
+- ✅ RLS policies on all tables
+- ✅ Environment variables (.env)
+- ✅ Backup disabled
+- ✅ Error boundaries
 
-## License
+### Before Production
+- [ ] Change `applicationId` from `com.example.sewamitr`
+- [ ] Generate release signing key
+- [ ] Enable email verification
+- [ ] Add rate limiting
+- [ ] Security audit
 
-MIT License - see LICENSE file for details
+## 📊 Performance
 
-## Support
+### APK Size
+- Base: ~25-35 MB
+- Split per ABI: ~18-22 MB each
+- ProGuard: ~30% reduction
+- Resource shrinking: ~15% reduction
 
-For issues and questions:
-- Open an issue on GitHub
-- Check [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for backend setup
+### Optimizations
+- Image compression before upload (70% quality, 1024x1024)
+- Audio compression (64kbps AAC, 22kHz)
+- Cached network images
+- Lazy loading with Provider
+- Const constructors
+- Video optimization
+- Issue-specific storage folders
 
-## Acknowledgments
+## 🗄️ Database Schema
 
-- OpenStreetMap for free map tiles
-- Supabase for backend infrastructure
-- Flutter community for amazing packages
+### Tables
+- `users` - User profiles (UUID)
+- `issues` - Reported issues (UUID)
+- `votes` - One-time voting
+- `notifications` - Progress alerts
+
+### Storage
+```
+sewamitr/
+├── issues/{issue_id}/      # Photos
+├── audio/{issue_id}/       # Audio
+└── profiles/{user_id}/     # Profile pics
+```
+
+## 🧪 Testing
+
+### Test Upvoting
+1. Open Community Feed
+2. Tap upvote on any issue
+3. Icon changes to filled
+4. Restart app - still voted
+
+### Test Notifications
+1. Report an issue
+2. Update progress in Supabase (25%, 50%, 75%, 100%)
+3. Check notification bell
+4. Tap to mark as read
+
+## 📝 Documentation Files
+
+- `README.md` - This file (setup & features)
+- `SUPABASE_CONFIG.md` - Detailed Supabase setup
+- `db.sql` - Complete database schema
+
+## 🤝 Contributing
+
+1. Fork repository
+2. Create feature branch
+3. Commit changes
+4. Push and open PR
+
+## 📄 License
+
+MIT License
+
+## 🙏 Acknowledgments
+
+- OpenStreetMap
+- Supabase
+- Flutter community
+
+## 📞 Support
+
+- GitHub Issues
+- Check `SUPABASE_CONFIG.md`
+- Review `db.sql`

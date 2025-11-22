@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
@@ -119,6 +122,16 @@ class AuthService extends ChangeNotifier {
 
   Future<void> _createUserProfile(User user, String name, String language) async {
     try {
+      // First check if profile already exists (created by trigger)
+      final existing = await _supabase
+          .from('users')
+          .select()
+          .eq('id', user.id)
+          .maybeSingle();
+      
+      if (existing != null) return;
+
+      // If not, try to create it
       final userProfile = {
         'id': user.id,
         'email': user.email!,
@@ -173,6 +186,33 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating user profile: $e');
+    }
+  }
+
+  Future<String?> uploadProfilePicture(String filePath, Uint8List bytes) async {
+    if (_currentUser == null) return null;
+    
+    try {
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      
+      await _supabase.storage
+          .from('sewamitr')
+          .uploadBinary('profiles/${_currentUser!.id}/$fileName', bytes);
+      
+      final photoUrl = _supabase.storage
+          .from('sewamitr')
+          .getPublicUrl('profiles/${_currentUser!.id}/$fileName');
+      
+      await _supabase
+          .from('users')
+          .update({'photo_url': photoUrl})
+          .eq('id', _currentUser!.id);
+      
+      await _loadUserProfile();
+      return photoUrl;
+    } catch (e) {
+      debugPrint('Error uploading profile picture: $e');
+      return null;
     }
   }
 }
