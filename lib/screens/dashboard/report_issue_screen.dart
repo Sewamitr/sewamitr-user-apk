@@ -80,7 +80,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
   Future<void> _getCurrentLocation() async {
     setState(() => _locationLoading = true);
     try {
-      final position = await LocationService().getCurrentLocation();
+      final position = await LocationService().getCurrentLocation(context: context);
       final address = await LocationService().getAddressFromCoordinates(
         position.latitude,
         position.longitude,

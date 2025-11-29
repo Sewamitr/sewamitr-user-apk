@@ -43,7 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final issues = response as List;
         setState(() {
           _totalReports = issues.length;
-          _resolvedIssues = issues.where((i) => i['status'] == 'completed').length;
+          _resolvedIssues = issues.where((i) => i['status'] == 'completed' || i['status'] == 'resolved').length;
         });
       }
     }

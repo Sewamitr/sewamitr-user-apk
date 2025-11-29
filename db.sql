@@ -136,6 +136,9 @@ CREATE POLICY "System can create notifications" ON notifications
 CREATE POLICY "Users can update own notifications" ON notifications
   FOR UPDATE USING (auth.uid() = user_id);
 
+CREATE POLICY "Users can delete own notifications" ON notifications
+  FOR DELETE USING (auth.uid() = user_id);
+
 -- ============================================
 -- 5. HELPER FUNCTIONS
 -- ============================================
@@ -268,6 +271,58 @@ BEGIN
     (SELECT COUNT(*)::INTEGER FROM issues WHERE status = 'completed');
 END;
 $$ LANGUAGE plpgsql;
+
+-- ============================================
+-- 9. COMMENTS TABLE
+-- ============================================
+
+CREATE TABLE comments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  issue_id UUID REFERENCES issues(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  comment_text TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable RLS
+ALTER TABLE comments ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+CREATE POLICY "Anyone can view comments" ON comments
+  FOR SELECT USING (true);
+
+CREATE POLICY "Authenticated users can insert comments" ON comments
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own comments" ON comments
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- Indexes for performance
+CREATE INDEX idx_comments_issue_id ON comments(issue_id);
+CREATE INDEX idx_comments_user_id ON comments(user_id);
+
+-- Add completed_at column to issues table for reopen functionality
+-- This enables 48-hour reopen window after completion
+ALTER TABLE issues ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE;
+
+-- Update existing completed issues to set completed_at = updated_at
+UPDATE issues 
+SET completed_at = updated_at 
+WHERE status = 'completed' AND completed_at IS NULL;
+
+-- ============================================
+-- 10. ISSUE REOPEN FUNCTIONALITY
+-- ============================================
+-- Issues can be reopened within 48 hours of:
+-- 1. Initial creation (created_at)
+-- 2. Completion (completed_at)
+-- When reopened:
+-- - Status resets to 'pending'
+-- - Progress resets to 0
+-- - completed_at is cleared
+-- - assigned_to is cleared
+-- - New photos and description can be added
 
 -- ============================================
 -- SETUP COMPLETE

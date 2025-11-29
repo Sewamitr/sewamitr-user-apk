@@ -1,18 +1,64 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../screens/location_permission_screen.dart';
 
 class LocationService {
-  Future<Position> getCurrentLocation() async {
-    final permission = await Permission.location.request();
-    if (permission != PermissionStatus.granted) {
-      throw Exception('Location permission denied');
+  Future<Position> getCurrentLocation({BuildContext? context}) async {
+    // Check if location services are enabled
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (context != null) {
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LocationPermissionScreen()),
+        );
+        if (result != true) {
+          throw Exception('Location services are disabled');
+        }
+        // Recheck after user interaction
+        serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          throw Exception('Location services are disabled');
+        }
+      } else {
+        throw Exception('Location services are disabled');
+      }
     }
 
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw Exception('Location services are disabled');
+    // Check location permission
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      if (context != null) {
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LocationPermissionScreen()),
+        );
+        if (result != true) {
+          throw Exception('Location permission denied');
+        }
+        // Recheck permission
+        permission = await Geolocator.checkPermission();
+      } else {
+        permission = await Geolocator.requestPermission();
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      if (context != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LocationPermissionScreen()),
+        );
+      }
+      throw Exception('Location permissions are permanently denied');
+    }
+
+    if (permission == LocationPermission.denied) {
+      throw Exception('Location permission denied');
     }
 
     return await Geolocator.getCurrentPosition(

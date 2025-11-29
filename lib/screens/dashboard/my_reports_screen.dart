@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../services/language_service.dart';
 import '../../services/issue_service.dart';
 import '../../services/auth_service.dart';
@@ -7,6 +8,8 @@ import '../../models/issue_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
 import '../../utils/category_helper.dart';
+import 'comments_bottom_sheet.dart';
+import 'reopen_issue_screen.dart';
 
 class MyReportsScreen extends StatefulWidget {
   const MyReportsScreen({super.key});
@@ -18,6 +21,7 @@ class MyReportsScreen extends StatefulWidget {
 class _MyReportsScreenState extends State<MyReportsScreen> {
   List<IssueModel> _myIssues = [];
   bool _isLoading = true;
+  Map<String, int> _commentCounts = {};
 
   @override
   void initState() {
@@ -30,6 +34,15 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     if (authService.currentUser != null) {
       try {
         final issues = await IssueService().getUserIssues(authService.currentUser!.id);
+        
+        // Load comment counts
+        for (var issue in issues) {
+          if (issue.id != null) {
+            final count = await IssueService().getCommentCount(issue.id!);
+            _commentCounts[issue.id!] = count;
+          }
+        }
+
         if (!mounted) return;
         setState(() {
           _myIssues = issues;
@@ -40,6 +53,26 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _shareIssue(IssueModel issue) async {
+    final languageService = context.read<LanguageService>();
+    final statusEmoji = issue.status == 'resolved' ? '✅' : 
+                       issue.status == 'in_progress' ? '🚧' : '🆕';
+    
+    final shareText = '''
+$statusEmoji *${languageService.translate('civic_issue_reporting_platform')}*
+
+📍 *${languageService.translate('location')}:* ${issue.address}
+🏷️ *${languageService.translate('category')}:* ${issue.category}
+📝 *${languageService.translate('description')}:* ${issue.description}
+👍 *${languageService.translate('upvotes')}:* ${issue.upvotes}
+
+${languageService.translate('help_improve_your_community')}!
+#SewaMitr #CivicIssue #${issue.category.replaceAll(' ', '')}
+''';
+
+    await Share.share(shareText);
   }
 
   @override
@@ -202,13 +235,6 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                      onPressed: () => _confirmDelete(issue),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -242,7 +268,89 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                const SizedBox(height: 16),
+                Container(height: 1, color: Colors.grey[100]),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildActionButton(
+                      icon: Icons.thumb_up,
+                      label: '${issue.upvotes}',
+                      color: AppTheme.primary,
+                      onTap: () {}, // User can't upvote their own issue again
+                    ),
+                    _buildActionButton(
+                      icon: Icons.comment_outlined,
+                      label: '${_commentCounts[issue.id] ?? 0}',
+                      color: Colors.grey[600]!,
+                      onTap: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => CommentsBottomSheet(issue: issue),
+                        ).then((_) {
+                          // Refresh comment count when returning
+                          if (issue.id != null) {
+                            IssueService().getCommentCount(issue.id!).then((count) {
+                              if (mounted) {
+                                setState(() {
+                                  _commentCounts[issue.id!] = count;
+                                });
+                              }
+                            });
+                          }
+                        });
+                      },
+                    ),
+                    _buildActionButton(
+                      icon: Icons.share_outlined,
+                      label: 'Share',
+                      color: Colors.grey[600]!,
+                      onTap: () => _shareIssue(issue),
+                    ),
+                    if (_canReopenIssue(issue))
+                      _buildActionButton(
+                        icon: Icons.refresh,
+                        label: 'Reopen',
+                        color: Colors.orange[700]!,
+                        onTap: () => _reopenIssue(issue),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                      onPressed: () => _confirmDelete(issue),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
+                ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ],
@@ -302,9 +410,38 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     final now = DateTime.now();
     final diff = now.difference(date);
     if (diff.inDays > 0) return '${diff.inDays}d ago';
-    return '${diff.inHours}h ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'Just now';
   }
 
   IconData _getCategoryIcon(String category) => CategoryHelper.getCategoryIcon(category);
   Color _getCategoryColor(String category) => CategoryHelper.getCategoryColor(category);
+
+  bool _canReopenIssue(IssueModel issue) {
+    final now = DateTime.now();
+    
+    // Check if within 48 hours of creation
+    final hoursSinceCreation = now.difference(issue.createdAt).inHours;
+    if (hoursSinceCreation <= 48) return true;
+    
+    // Check if within 48 hours of completion
+    if (issue.completedAt != null) {
+      final hoursSinceCompletion = now.difference(issue.completedAt!).inHours;
+      if (hoursSinceCompletion <= 48) return true;
+    }
+    
+    return false;
+  }
+
+  Future<void> _reopenIssue(IssueModel issue) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => ReopenIssueScreen(issue: issue)),
+    );
+    
+    if (result == true) {
+      _loadMyIssues();
+    }
+  }
 }

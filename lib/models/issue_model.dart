@@ -11,6 +11,7 @@ class IssueModel {
   final String status;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final DateTime? completedAt;
   final int upvotes;
   final int progress;
   final String? assignedTo;
@@ -28,6 +29,7 @@ class IssueModel {
     this.status = 'pending',
     required this.createdAt,
     this.updatedAt,
+    this.completedAt,
     this.upvotes = 0,
     this.progress = 0,
     this.assignedTo,
@@ -45,8 +47,9 @@ class IssueModel {
       mediaUrls: List<String>.from(map['media_urls'] ?? []),
       audioUrl: map['audio_url'],
       status: map['status'] ?? 'pending',
-      createdAt: DateTime.parse(map['created_at'] ?? DateTime.now().toIso8601String()),
-      updatedAt: map['updated_at'] != null ? DateTime.parse(map['updated_at']) : null,
+      createdAt: DateTime.parse(map['created_at'] ?? DateTime.now().toIso8601String()).toLocal(),
+      updatedAt: map['updated_at'] != null ? DateTime.parse(map['updated_at']).toLocal() : null,
+      completedAt: map['completed_at'] != null ? DateTime.parse(map['completed_at']).toLocal() : null,
       upvotes: map['upvotes'] ?? 0,
       progress: map['progress'] ?? 0,
       assignedTo: map['assigned_to'],
@@ -66,6 +69,7 @@ class IssueModel {
       'status': status,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
+      'completed_at': completedAt?.toIso8601String(),
       'upvotes': upvotes,
       'progress': progress,
       'assigned_to': assignedTo,

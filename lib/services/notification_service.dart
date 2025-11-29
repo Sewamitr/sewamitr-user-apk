@@ -81,6 +81,16 @@ class NotificationService extends ChangeNotifier {
     _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
     notifyListeners();
   }
+
+  Future<void> clearAll(String userId) async {
+    await _supabase
+        .from('notifications')
+        .delete()
+        .eq('user_id', userId);
+    
+    _notifications = [];
+    notifyListeners();
+  }
 }
 
 class AppNotification {
