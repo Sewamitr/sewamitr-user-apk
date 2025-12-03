@@ -103,7 +103,7 @@ lib/
 
 ## 🎯 Key Features
 
-### 1. Issue Reporting
+### 1. Issue Reporting & Tracking
 - 📷 Multiple photo upload (camera/gallery)
 - 🎤 Compressed audio descriptions (64kbps AAC)
 - 📍 Map-based location pinning
@@ -113,6 +113,10 @@ lib/
 - 🗑️ Delete reported issues
 - 🔄 Reopen completed issues with additional photos/description
 - 🔄 Reopen completed issues (48-hour window)
+- **📊 4-Stage milestone tracker** (Reported → Assigned → In Progress → Completed)
+- **📄 Dedicated Report Details page** with full issue information
+- **💬 Worker Updates section** showing all progress updates with photos and messages
+- **📈 Visual progress tracking** with 4-stage milestones
 
 ### 2. Community Feed
 - 🗺️ View nearby issues (5km radius)
@@ -251,12 +255,14 @@ share_plus: ^7.2.2           # Share functionality
 - `votes` - One-time voting
 - `notifications` - Progress alerts
 - `comments` - Issue comments with RLS
+- **`issue_updates`** - Worker progress history (NEW)
 
 ### Storage
 ```
 sewamitr/
 ├── issues/{issue_id}/      # Photos
 ├── audio/{issue_id}/       # Audio
+├── updates/{issue_id}/     # Worker progress photos (NEW)
 └── profiles/{user_id}/     # Profile pics
 ```
 
@@ -293,10 +299,6 @@ sewamitr/
 2. Create feature branch
 3. Commit changes
 4. Push and open PR
-
-## 📄 License
-
-MIT License
 
 ## 🙏 Acknowledgments
 

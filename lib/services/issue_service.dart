@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../models/issue_model.dart';
+import '../models/issue_update_model.dart';
 import 'notification_service.dart';
 
 class IssueService {
@@ -324,5 +325,39 @@ class IssueService {
     
     // Add comment about reopening
     await addComment(issueId, userId, 'Issue reopened: $description');
+  }
+
+  // Issue Updates methods for milestone tracking
+  Future<List<IssueUpdateModel>> getIssueUpdates(String issueId) async {
+    try {
+      final response = await _supabase
+          .from('issue_updates')
+          .select()
+          .eq('issue_id', issueId)
+          .order('created_at', ascending: true);
+      
+      if (response == null) return [];
+      
+      return (response as List)
+          .map((data) => IssueUpdateModel.fromMap(data))
+          .toList();
+    } catch (e) {
+      print('Error fetching issue updates: $e');
+      return [];
+    }
+  }
+
+  Future<int> getIssueUpdateCount(String issueId) async {
+    try {
+      final response = await _supabase
+          .from('issue_updates')
+          .select('id')
+          .eq('issue_id', issueId);
+      
+      if (response == null) return 0;
+      return (response as List).length;
+    } catch (e) {
+      return 0;
+    }
   }
 }
