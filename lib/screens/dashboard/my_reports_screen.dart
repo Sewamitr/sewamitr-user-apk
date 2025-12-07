@@ -19,6 +19,7 @@ class MyReportsScreen extends StatefulWidget {
 class _MyReportsScreenState extends State<MyReportsScreen> {
   List<IssueModel> _myIssues = [];
   bool _isLoading = true;
+  String _selectedFilter = 'all'; // all, pending, in_progress, completed
 
   @override
   void initState() {
@@ -42,6 +43,13 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  List<IssueModel> _getFilteredIssues() {
+    if (_selectedFilter == 'all') {
+      return _myIssues;
+    }
+    return _myIssues.where((issue) => issue.status == _selectedFilter).toList();
   }
 
   @override
@@ -87,11 +95,32 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
             ),
           ),
 
+          // Status Filter Chips
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip('all', 'All', _myIssues.length),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('pending', 'Pending', _myIssues.where((i) => i.status == 'pending').length),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('in_progress', 'In Progress', _myIssues.where((i) => i.status == 'in_progress').length),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('completed', 'Completed', _myIssues.where((i) => i.status == 'completed').length),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
           if (_isLoading)
             const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_myIssues.isEmpty)
+          else if (_getFilteredIssues().isEmpty)
             SliverFillRemaining(
               child: Center(
                 child: Column(
@@ -100,7 +129,9 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                     Icon(Icons.assignment_outlined, size: 64, color: Colors.grey[300]),
                     const SizedBox(height: 16),
                     Text(
-                      languageService.translate('no_issues_reported'),
+                      _selectedFilter == 'all' 
+                          ? languageService.translate('no_issues_reported')
+                          : 'No ${_selectedFilter.replaceAll('_', ' ')} reports',
                       style: TextStyle(color: Colors.grey[500]),
                     ),
                   ],
@@ -111,7 +142,8 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
             SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
-                  final issue = _myIssues[index];
+                  final filteredIssues = _getFilteredIssues();
+                  final issue = filteredIssues[index];
                   return FadeInSlide(
                     delay: index * 0.1,
                     child: Padding(
@@ -120,12 +152,70 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                     ),
                   );
                 },
-                childCount: _myIssues.length,
+                childCount: _getFilteredIssues().length,
               ),
             ),
             
           const SliverPadding(padding: EdgeInsets.only(bottom: 80)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String filter, String label, int count) {
+    final isSelected = _selectedFilter == filter;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedFilter = filter;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.primary : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppTheme.primary : Colors.grey[300]!,
+            width: isSelected ? 2 : 1,
+          ),
+          boxShadow: isSelected ? [
+            BoxShadow(
+              color: AppTheme.primary.withOpacity(0.3),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ] : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.grey[700],
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white.withOpacity(0.3) : Colors.grey[200],
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.grey[700],
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

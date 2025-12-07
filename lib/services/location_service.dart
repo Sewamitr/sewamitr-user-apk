@@ -94,6 +94,62 @@ class LocationService {
     }
   }
 
+  Future<Map<String, double>?> getCoordinatesFromAddress(String address) async {
+    try {
+      final url = Uri.parse(
+        'https://nominatim.openstreetmap.org/search?format=json&q=${Uri.encodeComponent(address)}&limit=1'
+      );
+      
+      final response = await http.get(
+        url,
+        headers: {
+          'User-Agent': 'SewaMitr/1.0',
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data is List && data.isNotEmpty) {
+          final result = data[0];
+          return {
+            'latitude': double.parse(result['lat']),
+            'longitude': double.parse(result['lon']),
+          };
+        }
+      }
+      return null;
+    } catch (e) {
+      print('Geocoding error: $e');
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> searchLocations(String query) async {
+    try {
+      final url = Uri.parse(
+        'https://nominatim.openstreetmap.org/search?format=json&q=${Uri.encodeComponent(query)}&limit=5'
+      );
+      
+      final response = await http.get(
+        url,
+        headers: {
+          'User-Agent': 'SewaMitr/1.0',
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data is List) {
+          return data.cast<Map<String, dynamic>>();
+        }
+      }
+      return [];
+    } catch (e) {
+      print('Search locations error: $e');
+      return [];
+    }
+  }
+
   Future<double> calculateDistance(double lat1, double lng1, double lat2, double lng2) async {
     return Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000; // Convert to km
   }

@@ -115,11 +115,13 @@ class _FeedScreenState extends State<FeedScreen> {
 
     switch (_selectedSort) {
       case 'Trending':
+        // Trending: Show issues with >5 upvotes, sorted by highest votes
         filtered = filtered.where((issue) => issue.upvotes > 5).toList();
         filtered.sort((a, b) => b.upvotes.compareTo(a.upvotes));
         break;
       case 'Highest Priority':
-        filtered.sort((a, b) => b.upvotes.compareTo(a.upvotes));
+        // Highest Priority: Sort by newest first (not by votes)
+        filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         break;
       case 'New':
         final now = DateTime.now();
@@ -208,7 +210,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: ['road', 'water', 'electricity', 'garbage', 'street_light', 'drainage', 'park', 'traffic', 'noise', 'other'].map((cat) {
+                      children: ['road', 'water', 'electricity', 'garbage', 'others'].map((cat) {
                         final isSelected = _selectedCategories.contains(cat);
                         return FilterChip(
                           label: Row(

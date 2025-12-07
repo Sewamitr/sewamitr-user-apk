@@ -27,6 +27,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   List<IssueUpdateModel> _updates = [];
   bool _isLoading = true;
   int _commentCount = 0;
+  bool _showAllUpdates = false;
 
   @override
   void initState() {
@@ -110,16 +111,14 @@ ${languageService.translate('help_improve_your_community')}!
   }
 
   bool _canReopenIssue() {
-    final now = DateTime.now();
-    
-    // Check if within 48 hours of creation
-    final hoursSinceCreation = now.difference(widget.issue.createdAt).inHours;
-    if (hoursSinceCreation <= 48) return true;
+    // Only allow reopening if issue is completed
+    if (widget.issue.status != 'completed') return false;
     
     // Check if within 48 hours of completion
     if (widget.issue.completedAt != null) {
+      final now = DateTime.now();
       final hoursSinceCompletion = now.difference(widget.issue.completedAt!).inHours;
-      if (hoursSinceCompletion <= 48) return true;
+      return hoursSinceCompletion <= 48;
     }
     
     return false;
@@ -337,6 +336,70 @@ ${languageService.translate('help_improve_your_community')}!
                     const SizedBox(height: 24),
                   ],
 
+                  // Audio Transcription Section
+                  if (widget.issue.audioDescription != null && widget.issue.audioDescription!.isNotEmpty) ...[
+                    Text(
+                      'Voice Description',
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Colors.purple[50]!, Colors.purple[100]!],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.purple[200]!, width: 2),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.purple,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.mic, color: Colors.white, size: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Transcribed from audio',
+                                  style: TextStyle(
+                                    color: Colors.purple[700],
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  widget.issue.audioDescription!,
+                                  style: TextStyle(
+                                    color: Colors.purple[900],
+                                    fontSize: 14,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Worker Updates Section
                   if (_updates.isNotEmpty) ...[
                     Text(
@@ -348,7 +411,7 @@ ${languageService.translate('help_improve_your_community')}!
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_updates.length} updates from assigned worker',
+                      '${_updates.length} update${_updates.length > 1 ? 's' : ''} from assigned worker',
                       style: TextStyle(
                         color: Colors.grey[600],
                         fontSize: 14,
@@ -356,8 +419,8 @@ ${languageService.translate('help_improve_your_community')}!
                     ),
                     const SizedBox(height: 16),
                     
-                    // Worker update cards
-                    ..._updates.reversed.map((update) => Container(
+                    // Worker update cards - show only first one or all based on state
+                    ...(_showAllUpdates ? _updates.reversed : _updates.reversed.take(1)).map((update) => Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -513,6 +576,31 @@ ${languageService.translate('help_improve_your_community')}!
                         ],
                       ),
                     )),
+                    
+                    // View More / Show Less button
+                    if (_updates.length > 1) ...[
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _showAllUpdates = !_showAllUpdates;
+                            });
+                          },
+                          icon: Icon(
+                            _showAllUpdates ? Icons.expand_less : Icons.expand_more,
+                            color: AppTheme.primary,
+                          ),
+                          label: Text(
+                            _showAllUpdates ? 'Show Less' : 'View More (${_updates.length - 1} more)',
+                            style: const TextStyle(
+                              color: AppTheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     
                     const SizedBox(height: 24),
                   ],

@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../../services/notification_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
+import '../../services/issue_service.dart';
+import '../../models/issue_model.dart';
+import 'report_detail_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -153,8 +156,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ],
         ),
         onTap: () async {
+          // Mark as read
           if (!notification.isRead) {
             await service.markAsRead(notification.id);
+          }
+          
+          // Navigate to issue detail if issue_id exists
+          if (notification.issueId != null && mounted) {
+            try {
+              // Fetch the issue details
+              final issueService = IssueService();
+              final issue = await issueService.getIssueById(notification.issueId!);
+              
+              if (issue != null && mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ReportDetailScreen(issue: issue),
+                  ),
+                );
+              } else if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Issue not found')),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error loading issue: $e')),
+                );
+              }
+            }
           }
         },
       ),

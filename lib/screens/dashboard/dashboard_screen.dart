@@ -55,6 +55,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final notificationService = context.read<NotificationService>();
     if (authService.currentUser != null) {
       notificationService.loadNotifications(authService.currentUser!.id);
+      notificationService.subscribeToNotifications(authService.currentUser!.id);
     }
   }
 

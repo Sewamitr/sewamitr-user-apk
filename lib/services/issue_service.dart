@@ -44,10 +44,11 @@ class IssueService {
     return response['id'];
   }
 
-  Future<void> updateIssueMedia(String issueId, List<String> mediaUrls, String? audioUrl) async {
+  Future<void> updateIssueMedia(String issueId, List<String> mediaUrls, String? audioUrl, String? audioDescription) async {
     await _supabase.from('issues').update({
       'media_urls': mediaUrls,
       'audio_url': audioUrl,
+      'audio_description': audioDescription,
     }).eq('id', issueId);
   }
 
@@ -97,6 +98,23 @@ class IssueService {
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
         .toList();
+  }
+
+  Future<IssueModel?> getIssueById(String issueId) async {
+    try {
+      final response = await _supabase
+          .from('issues')
+          .select()
+          .eq('id', issueId)
+          .single();
+      
+      if (response == null) return null;
+      
+      return IssueModel.fromMap(response);
+    } catch (e) {
+      print('Error fetching issue by ID: $e');
+      return null;
+    }
   }
 
   Future<List<IssueModel>> getNearbyIssues(double lat, double lng, double radiusKm) async {

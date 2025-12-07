@@ -8,6 +8,7 @@ class IssueModel {
   final String address;
   final List<String> mediaUrls;
   final String? audioUrl;
+  final String? audioDescription;
   final String status;
   final DateTime createdAt;
   final DateTime? updatedAt;
@@ -26,6 +27,7 @@ class IssueModel {
     required this.address,
     this.mediaUrls = const [],
     this.audioUrl,
+    this.audioDescription,
     this.status = 'pending',
     required this.createdAt,
     this.updatedAt,
@@ -46,6 +48,7 @@ class IssueModel {
       address: map['address'] ?? '',
       mediaUrls: List<String>.from(map['media_urls'] ?? []),
       audioUrl: map['audio_url'],
+      audioDescription: map['audio_description'],
       status: map['status'] ?? 'pending',
       createdAt: DateTime.parse(map['created_at'] ?? DateTime.now().toIso8601String()).toLocal(),
       updatedAt: map['updated_at'] != null ? DateTime.parse(map['updated_at']).toLocal() : null,
@@ -66,6 +69,7 @@ class IssueModel {
       'address': address,
       'media_urls': mediaUrls,
       'audio_url': audioUrl,
+      'audio_description': audioDescription,
       'status': status,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
