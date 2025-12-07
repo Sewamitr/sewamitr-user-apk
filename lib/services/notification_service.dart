@@ -1,13 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NotificationService extends ChangeNotifier {
   final _supabase = Supabase.instance.client;
+  final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   List<AppNotification> _notifications = [];
   RealtimeChannel? _notificationChannel;
+  bool _isInitialized = false;
   
   List<AppNotification> get notifications => _notifications;
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
+
+  Future<void> initialize() async {
+    if (_isInitialized) return;
+    
+    debugPrint('🔔 Initializing NotificationService local notifications...');
+    
+    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const iosSettings = DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
+
+    const initSettings = InitializationSettings(
+      android: androidSettings,
+      iOS: iosSettings,
+    );
+
+    await _localNotifications.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (details) {
+        debugPrint('🔔 Notification tapped: ${details.payload}');
+      },
+    );
+
+    // Create notification channel for Android
+    const androidChannel = AndroidNotificationChannel(
+      'high_importance_channel',
+      'High Importance Notifications',
+      description: 'This channel is used for important notifications.',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      enableLights: true,
+      ledColor: Color(0xFF2196F3),
+      showBadge: true,
+    );
+
+    await _localNotifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(androidChannel);
+
+    _isInitialized = true;
+    debugPrint('🔔 ✅ NotificationService local notifications initialized');
+  }
 
   Future<void> loadNotifications(String userId) async {
     try {
@@ -53,6 +101,10 @@ class NotificationService extends ChangeNotifier {
             final newNotification = AppNotification.fromMap(payload.newRecord);
             _notifications.insert(0, newNotification);
             debugPrint('🔔 Notification added. Total: ${_notifications.length}, Unread: $unreadCount');
+            
+            // Show local notification popup
+            _showLocalNotification(newNotification);
+            
             notifyListeners();
           },
         )
@@ -84,6 +136,68 @@ class NotificationService extends ChangeNotifier {
   void unsubscribeFromNotifications() {
     _notificationChannel?.unsubscribe();
     _notificationChannel = null;
+  }
+
+  Future<void> _showLocalNotification(AppNotification notification) async {
+    debugPrint('🔔 Showing local notification popup for: ${notification.title}');
+    
+    final androidDetails = AndroidNotificationDetails(
+      'high_importance_channel',
+      'High Importance Notifications',
+      channelDescription: 'This channel is used for important notifications.',
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+      largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+      playSound: true,
+      enableVibration: true,
+      enableLights: true,
+      color: const Color(0xFF2196F3),
+      ledColor: const Color(0xFF2196F3),
+      ledOnMs: 1000,
+      ledOffMs: 500,
+      showWhen: true,
+      when: notification.createdAt.millisecondsSinceEpoch,
+      channelShowBadge: true,
+      autoCancel: true,
+      styleInformation: BigTextStyleInformation(
+        notification.message,
+        contentTitle: notification.title,
+        summaryText: 'SewaMitr',
+      ),
+      actions: <AndroidNotificationAction>[
+        const AndroidNotificationAction(
+          'view',
+          'View',
+          showsUserInterface: true,
+        ),
+      ],
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'default',
+    );
+
+    final details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    try {
+      await _localNotifications.show(
+        notification.id.hashCode,
+        notification.title,
+        notification.message,
+        details,
+        payload: notification.issueId,
+      );
+      debugPrint('🔔 ✅ Local notification shown successfully');
+    } catch (e) {
+      debugPrint('🔔 ❌ Error showing local notification: $e');
+    }
   }
 
   @override
