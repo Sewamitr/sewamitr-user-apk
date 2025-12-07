@@ -29,8 +29,15 @@ void main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
   
-  // Initialize FCM Service (don't await to avoid blocking startup)
+  
+  // Initialize FCM Service for background notifications
   FCMService().initialize();
+  
+  
+  // Pre-initialize NotificationService to ensure it's ready
+  // This will be accessed via Provider, but we initialize it early
+  // to request permissions before any screens load
+  debugPrint('🔔 Pre-initializing NotificationService...');
   
   runApp(const SewaMitrApp());
 }

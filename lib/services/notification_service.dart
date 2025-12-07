@@ -17,6 +17,9 @@ class NotificationService extends ChangeNotifier {
     
     debugPrint('🔔 Initializing NotificationService local notifications...');
     
+    // Request permissions for Android 13+ and iOS
+    await _requestPermissions();
+    
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -57,8 +60,35 @@ class NotificationService extends ChangeNotifier {
     debugPrint('🔔 ✅ NotificationService local notifications initialized');
   }
 
+  Future<void> _requestPermissions() async {
+    debugPrint('🔔 Requesting notification permissions...');
+    
+    // Request Android 13+ permissions
+    final androidImplementation = _localNotifications
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    
+    if (androidImplementation != null) {
+      final granted = await androidImplementation.requestNotificationsPermission();
+      debugPrint('🔔 Android notification permission granted: $granted');
+    }
+    
+    // Request iOS permissions
+    final iosImplementation = _localNotifications
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    
+    if (iosImplementation != null) {
+      final granted = await iosImplementation.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      debugPrint('🔔 iOS notification permission granted: $granted');
+    }
+  }
+
   Future<void> loadNotifications(String userId) async {
     try {
+      debugPrint('🔔 Loading notifications for user: $userId');
       final response = await _supabase
           .from('notifications')
           .select()
@@ -69,9 +99,10 @@ class NotificationService extends ChangeNotifier {
       _notifications = (response as List)
           .map((data) => AppNotification.fromMap(data))
           .toList();
+      debugPrint('🔔 Loaded ${_notifications.length} notifications, ${unreadCount} unread');
       notifyListeners();
     } catch (e) {
-      debugPrint('Error loading notifications: $e');
+      debugPrint('🔔 ❌ Error loading notifications: $e');
     }
   }
 
@@ -97,7 +128,8 @@ class NotificationService extends ChangeNotifier {
             value: userId,
           ),
           callback: (payload) {
-            debugPrint('🔔 NEW notification received: ${payload.newRecord}');
+            debugPrint('🔔 ✨ NEW notification received!');
+            debugPrint('🔔 Payload: ${payload.newRecord}');
             final newNotification = AppNotification.fromMap(payload.newRecord);
             _notifications.insert(0, newNotification);
             debugPrint('🔔 Notification added. Total: ${_notifications.length}, Unread: $unreadCount');
@@ -118,7 +150,8 @@ class NotificationService extends ChangeNotifier {
             value: userId,
           ),
           callback: (payload) {
-            debugPrint('🔔 UPDATED notification received: ${payload.newRecord}');
+            debugPrint('🔔 📝 UPDATED notification received');
+            debugPrint('🔔 Payload: ${payload.newRecord}');
             final updatedNotification = AppNotification.fromMap(payload.newRecord);
             final index = _notifications.indexWhere((n) => n.id == updatedNotification.id);
             if (index != -1) {
@@ -130,7 +163,7 @@ class NotificationService extends ChangeNotifier {
         )
         .subscribe();
     
-    debugPrint('🔔 Subscription established successfully');
+    debugPrint('🔔 ✅ Subscription established successfully for channel: notifications_$userId');
   }
 
   void unsubscribeFromNotifications() {
@@ -139,7 +172,10 @@ class NotificationService extends ChangeNotifier {
   }
 
   Future<void> _showLocalNotification(AppNotification notification) async {
-    debugPrint('🔔 Showing local notification popup for: ${notification.title}');
+    debugPrint('🔔 📱 Attempting to show local notification popup');
+    debugPrint('🔔 Title: ${notification.title}');
+    debugPrint('🔔 Message: ${notification.message}');
+    debugPrint('🔔 Type: ${notification.type}');
     
     final androidDetails = AndroidNotificationDetails(
       'high_importance_channel',
@@ -187,16 +223,19 @@ class NotificationService extends ChangeNotifier {
     );
 
     try {
+      final notificationId = notification.id.hashCode;
+      debugPrint('🔔 Notification ID: $notificationId');
       await _localNotifications.show(
-        notification.id.hashCode,
+        notificationId,
         notification.title,
         notification.message,
         details,
         payload: notification.issueId,
       );
-      debugPrint('🔔 ✅ Local notification shown successfully');
+      debugPrint('🔔 ✅ Local notification shown successfully!');
     } catch (e) {
       debugPrint('🔔 ❌ Error showing local notification: $e');
+      debugPrint('🔔 ❌ Stack trace: ${StackTrace.current}');
     }
   }
 
