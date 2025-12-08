@@ -20,7 +20,7 @@ class ReopenIssueScreen extends StatefulWidget {
 class _ReopenIssueScreenState extends State<ReopenIssueScreen> {
   final _descriptionController = TextEditingController();
   final _picker = ImagePicker();
-  List<XFile> _selectedImages = [];
+  final List<XFile> _selectedImages = [];
   bool _isSubmitting = false;
 
   Future<void> _pickImage(ImageSource source) async {
@@ -166,7 +166,7 @@ class _ReopenIssueScreenState extends State<ReopenIssueScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.issue.category.toUpperCase(), style: TextStyle(color: AppTheme.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text(widget.issue.category.toUpperCase(), style: const TextStyle(color: AppTheme.primary, fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(widget.issue.description, style: const TextStyle(fontSize: 14)),
                 ],
@@ -256,7 +256,7 @@ class _ReopenIssueScreenState extends State<ReopenIssueScreen> {
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
+                                    decoration: const BoxDecoration(
                                       color: Colors.red,
                                       shape: BoxShape.circle,
                                     ),

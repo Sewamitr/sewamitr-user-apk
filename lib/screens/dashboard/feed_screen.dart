@@ -29,11 +29,11 @@ class _FeedScreenState extends State<FeedScreen> {
   double? _currentLat;
   double? _currentLng;
   String _selectedSort = 'New';
-  Set<String> _selectedCategories = <String>{};
+  final Set<String> _selectedCategories = <String>{};
   bool _showMap = true;
   bool _showHeatmap = false;
   final double _radiusKm = 5.0;
-  Map<String, int> _commentCounts = {};
+  final Map<String, int> _commentCounts = {};
 
   @override
   void initState() {
@@ -47,22 +47,38 @@ class _FeedScreenState extends State<FeedScreen> {
     try {
       final issues = await IssueService().getAllIssues();
       
-      for (var issue in issues) {
-        if (issue.id != null) {
-          final count = await IssueService().getCommentCount(issue.id!);
-          _commentCounts[issue.id!] = count;
-        }
-      }
-
+      // Update UI immediately with issues
       if (mounted) {
         setState(() {
           _issues = issues;
           _isLoading = false;
         });
       }
+      
+      // Load comment counts in background
+      _loadCommentCounts(issues);
+      
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _loadCommentCounts(List<IssueModel> issues) async {
+    for (var issue in issues) {
+      if (issue.id != null && mounted) {
+        // Load individually to not block
+        try {
+          final count = await IssueService().getCommentCount(issue.id!);
+          if (mounted) {
+            setState(() {
+              _commentCounts[issue.id!] = count;
+            });
+          }
+        } catch (e) {
+          print('Error loading comment count for ${issue.id}: $e');
+        }
       }
     }
   }
@@ -410,7 +426,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.tune, color: AppTheme.primary),
+                          const Icon(Icons.tune, color: AppTheme.primary),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
