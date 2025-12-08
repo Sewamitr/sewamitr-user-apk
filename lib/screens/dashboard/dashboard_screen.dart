@@ -92,16 +92,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final List<Widget> screens = [
       _buildHomeTab(languageService, authService),
-      // Hidden screens - only Home screen is visible
+      const FeedScreen(),
+      // Hidden screens
       // const MyReportsScreen(),
-      // const FeedScreen(),
       // const ProfileScreen(),
     ];
 
     return Scaffold(
       body: screens[_currentIndex],
-      // Bottom navigation bar hidden - only Home screen is available
-      /* bottomNavigationBar: Container(
+      bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
@@ -124,23 +123,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               label: languageService.translate('home'),
             ),
             NavigationDestination(
-              icon: const Icon(Icons.assignment_outlined),
-              selectedIcon: const Icon(Icons.assignment, color: AppTheme.primary),
-              label: languageService.translate('my_reports'),
-            ),
-            NavigationDestination(
               icon: const Icon(Icons.public_outlined),
               selectedIcon: const Icon(Icons.public, color: AppTheme.primary),
               label: languageService.translate('feed'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outlined),
-              selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
-              label: languageService.translate('profile'),
-            ),
           ],
         ),
-      ), */
+      ),
       floatingActionButton: ScaleButton(
         onPressed: () async {
           // Check VPN status before allowing issue reporting
