@@ -6,11 +6,9 @@ import '../../models/issue_model.dart';
 import '../../models/issue_update_model.dart';
 import '../../services/language_service.dart';
 import '../../services/issue_service.dart';
-import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/category_helper.dart';
 import '../../widgets/milestone_tracker.dart';
-import '../../widgets/issue_timeline.dart';
 import 'comments_bottom_sheet.dart';
 import 'reopen_issue_screen.dart';
 

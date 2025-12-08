@@ -4,7 +4,6 @@ import '../../services/notification_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
 import '../../services/issue_service.dart';
-import '../../models/issue_model.dart';
 import 'report_detail_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
