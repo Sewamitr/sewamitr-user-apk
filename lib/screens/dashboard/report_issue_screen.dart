@@ -14,6 +14,7 @@ import '../../services/issue_service.dart';
 import '../../services/location_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/ml_service.dart';
+import '../../services/draft_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
 import '../../utils/image_optimizer.dart';
@@ -56,6 +57,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
+    _loadDraft();
     _getCurrentLocation();
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 1000),
@@ -63,6 +65,49 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
     )..repeat(reverse: true);
     _pulseAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
       CurvedAnimation(parent: _pulseController!, curve: Curves.easeInOut),
+    );
+  }
+
+  Future<void> _loadDraft() async {
+    final draftService = DraftService();
+    final draft = await draftService.loadDraft();
+    
+    if (draft != null && mounted) {
+      setState(() {
+        _selectedCategory = draft['category'];
+        _descriptionController.text = draft['description'];
+        _latitude = draft['latitude'];
+        _longitude = draft['longitude'];
+        _address = draft['address'];
+        // Note: Photos are stored as paths, will need to reload as XFiles
+        final photoPaths = List<String>.from(draft['photos']);
+        for (var path in photoPaths) {
+          _imageFiles.add(XFile(path));
+        }
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('📝 Draft loaded! Continue where you left off.'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    // Only save if there's meaningful data
+    if (_imageFiles.isEmpty && _descriptionController.text.isEmpty) return;
+    
+    final draftService = DraftService();
+    await draftService.saveDraft(
+      photoPaths: _imageFiles.map((f) => f.path).toList(),
+      category: _selectedCategory,
+      description: _descriptionController.text,
+      latitude: _latitude ?? 0.0,
+      longitude: _longitude ?? 0.0,
+      address: _address,
     );
   }
 
@@ -210,6 +255,9 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
         }
       }
     }
+    
+    // Auto-save draft after adding image
+    _saveDraft();
   }
 
   Future<void> _toggleRecording() async {
@@ -611,7 +659,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
                           children: _categories.map((category) {
                             final isSelected = _selectedCategory == category['id'];
                             return GestureDetector(
-                              onTap: () => setState(() => _selectedCategory = category['id']),
+                              onTap: () {
+                                setState(() => _selectedCategory = category['id']);
+                                _saveDraft(); // Auto-save on category change
+                              },
                               child: Container(
                                 width: itemWidth,
                             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -674,6 +725,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
                     prefixIcon: const Icon(Icons.description_outlined),
                   ),
                   maxLines: 4,
+                  onChanged: (value) => _saveDraft(), // Auto-save on description change
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return languageService.translate('please_enter_description');
@@ -947,6 +999,9 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
       }
 
       await issueService.updateIssueMedia(issueId, mediaUrls, audioUrl, null);
+
+      // Clear draft after successful submission
+      await DraftService().deleteDraft();
 
       if (!mounted) return;
       Navigator.pop(context);

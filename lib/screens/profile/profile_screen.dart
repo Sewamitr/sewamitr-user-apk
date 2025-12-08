@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
 import '../../utils/image_optimizer.dart';
 import '../dashboard/notifications_screen.dart';
+import 'chat_support_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -307,13 +308,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4, bottom: 12),
-                          child: Text(
-                            languageService.translate('settings'),
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ),
                         _buildSettingsTile(
                           icon: Icons.language,
                           title: languageService.translate('change_language'),
@@ -333,7 +327,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildSettingsTile(
                           icon: Icons.help_outline,
                           title: languageService.translate('help_support'),
-                          onTap: () {},
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const ChatSupportScreen()),
+                            );
+                          },
                         ),
                         const SizedBox(height: 32),
                         ScaleButton(

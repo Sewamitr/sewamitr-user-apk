@@ -6,6 +6,7 @@ import '../../services/language_service.dart';
 import '../../services/issue_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/vpn_service.dart';
+import '../../services/draft_service.dart';
 import '../../models/issue_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
@@ -94,8 +95,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _buildHomeTab(languageService, authService),
       const FeedScreen(),
       // Hidden screens
-      // const MyReportsScreen(),
-      // const ProfileScreen(),
+       const MyReportsScreen(),
+       const ProfileScreen(),
     ];
 
     return Scaffold(
@@ -127,6 +128,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIcon: const Icon(Icons.public, color: AppTheme.primary),
               label: languageService.translate('feed'),
             ),
+            // Hidden tabs (kept in code for future use)
+            // NavigationDestination(
+            //   icon: const Icon(Icons.assignment_outlined),
+            //   selectedIcon: const Icon(Icons.assignment, color: AppTheme.primary),
+            //   label: languageService.translate('my_reports'),
+            // ),
+            // NavigationDestination(
+            //   icon: const Icon(Icons.person_outlined),
+            //   selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
+            //   label: languageService.translate('profile'),
+            // ),
           ],
         ),
       ),
@@ -451,6 +463,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Draft Banner
+                FutureBuilder<bool>(
+                  future: DraftService().hasDraft(),
+                  builder: (context, snapshot) {
+                    if (snapshot.data == true) {
+                      return FadeInSlide(
+                        delay: 0.05,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.orange[50]!, Colors.orange[100]!],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.orange, width: 2),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.drafts, color: Colors.orange, size: 28),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '📝 Incomplete Report',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Colors.orange,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'You have an unfinished issue report',
+                                      style: TextStyle(
+                                        color: Colors.orange[900],
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => const ReportIssueScreen(),
+                                        ),
+                                      ).then((_) => setState(() {})); // Refresh on return
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.orange,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: const Text('Resume', style: TextStyle(fontSize: 12)),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  TextButton(
+                                    onPressed: () async {
+                                      await DraftService().deleteDraft();
+                                      setState(() {}); // Refresh to hide banner
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('🗑️ Draft discarded'),
+                                          backgroundColor: Colors.grey,
+                                        ),
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.orange[700],
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    ),
+                                    child: const Text('Discard', style: TextStyle(fontSize: 11)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    return const SizedBox();
+                  },
+                ),
                 // Stats Row
                 FadeInSlide(
                   delay: 0.1,
