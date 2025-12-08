@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
 import '../../services/issue_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/vpn_service.dart';
 import '../../models/issue_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
@@ -91,14 +92,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final List<Widget> screens = [
       _buildHomeTab(languageService, authService),
-      const MyReportsScreen(),
-      const FeedScreen(),
-      const ProfileScreen(),
+      // Hidden screens - only Home screen is visible
+      // const MyReportsScreen(),
+      // const FeedScreen(),
+      // const ProfileScreen(),
     ];
 
     return Scaffold(
       body: screens[_currentIndex],
-      bottomNavigationBar: Container(
+      // Bottom navigation bar hidden - only Home screen is available
+      /* bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
@@ -137,9 +140,99 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
-      ),
+      ), */
       floatingActionButton: ScaleButton(
         onPressed: () async {
+          // Check VPN status before allowing issue reporting
+          final vpnService = VpnService();
+          final isVpnActive = await vpnService.isVpnActive();
+          
+          if (!mounted) return;
+          
+          if (isVpnActive) {
+            // Show alert dialog if VPN is detected
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                title: Row(
+                  children: [
+                    Icon(Icons.vpn_lock, color: AppTheme.error, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        languageService.currentLanguage == 'hi' 
+                            ? 'VPN का पता चला' 
+                            : 'VPN Detected',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      languageService.currentLanguage == 'hi'
+                          ? 'कृपया समस्या रिपोर्ट करने के लिए अपना VPN बंद करें।'
+                          : 'Please disable your VPN to report an issue.',
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.error.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: AppTheme.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              languageService.currentLanguage == 'hi'
+                                  ? 'सटीक स्थान सत्यापन के लिए VPN अक्षम होना चाहिए।'
+                                  : 'VPN must be disabled for accurate location verification.',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                color: AppTheme.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      languageService.currentLanguage == 'hi' ? 'ठीक है' : 'OK',
+                      style: TextStyle(
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            return;
+          }
+          
+          // VPN not detected, proceed to report issue screen
           await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const ReportIssueScreen()),
