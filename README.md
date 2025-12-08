@@ -105,6 +105,8 @@ lib/
 
 ### 1. Issue Reporting & Tracking
 - 📷 Multiple photo upload (camera/gallery)
+- 🤖 **AI Image Validation**: Automatically validates if uploaded photos match the selected category (e.g., prevents uploading a selfie for a "Pothole" issue) using YOLOv8.
+- 💾 **Draft System**: Auto-saves incomplete reports locally so you never lose progress.
 - 🎤 Compressed audio descriptions (64kbps AAC)
 - 📍 Map-based location pinning
 - 🏷️ Category selection (road, water, electricity, etc.)
@@ -118,36 +120,42 @@ lib/
 - **💬 Worker Updates section** showing all progress updates with photos and messages
 - **📈 Visual progress tracking** with 4-stage milestones
 
-### 2. Community Feed
+### 2. AI & Smart Features
+- **🤖 SewaMitr Bot**: Integrated AI chatbot for user assistance and FAQs.
+- **👁️ ML Validation**: Server-side image classification using YOLOv8 hosted on Hugging Face Spaces.
+- **🔒 VPN Security**: Detects and restricts access if VPN is active to ensure local reporting.
+
+### 3. Community Feed
 - 🗺️ View nearby issues (5km radius)
 - 🔥 Filter: Nearby, Trending, Highest Priority, New, All Issues
 - 🎯 Multi-category filter selection
 - 📊 Vote-based trending sort (highest upvotes first)
 - 👍 One-time upvoting system
-- � Comment on issues with real-time updates
+- 💬 Comment on issues with real-time updates
 - 📊 Comment counts displayed on cards
 - 📤 Share issues via WhatsApp, SMS, Email, etc.
-- �🗺️ Real-time map view with heatmap
+- 🗺️ Real-time map view with heatmap
 - 👥 Accurate citizen count (only active reporters)
 - 📱 20 most recent issues by default
 
-### 3. Notifications
+### 4. Notifications
 - 🔔 Progress milestone alerts (25%, 50%, 75%, 100%)
 - 📬 Unread badge counter
 - ✅ Mark as read functionality
 - ⏰ Smart time formatting
 
-### 4. Location Services
+### 5. Location Services
 - 🗺️ OpenStreetMap (no API key)
 - 📍 Tap-to-pin selection
 - 🏠 Auto address lookup
 - 📏 Distance calculation
 
-### 5. Security
+### 6. Security
 - 🔒 HTTPS enforcement
 - 🛡️ ProGuard obfuscation
 - 🔐 Row Level Security (RLS)
 - 🚫 Backup disabled
+- 🕵️ VPN Detection
 
 ## 🎨 Customization
 

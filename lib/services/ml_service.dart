@@ -1,113 +1,111 @@
-import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+/// ML Service for image validation via Hugging Face Spaces
 class MLService {
-  final ImageLabeler _imageLabeler = ImageLabeler(options: ImageLabelerOptions());
-
-  // Minimum confidence threshold for ML labels
+  // Get API URL from environment or use default
+  static String get _apiUrl => dotenv.env['ML_API_URL'] ?? 'http://localhost:7860';
+  
+  // Minimum confidence threshold
   static const double _minConfidenceThreshold = 0.5;
 
-  // Category mapping: maps app categories to expected ML labels
-  static const Map<String, List<String>> _categoryKeywords = {
-    'road': ['road', 'street', 'asphalt', 'highway', 'pavement', 'path', 'lane', 'sidewalk', 'pothole', 'crack'],
-    'water': ['water', 'pipe', 'plumbing', 'leak', 'tap', 'faucet', 'drain', 'sewer', 'puddle', 'flood'],
-    'electricity': ['wire', 'cable', 'pole', 'electric', 'light', 'lamp', 'power', 'transformer', 'meter', 'switch'],
-    'garbage': ['trash', 'garbage', 'waste', 'litter', 'dump', 'rubbish', 'debris', 'dirt', 'pollution', 'bin'],
-  };
-
   /// Validates if the image matches the selected category
-  /// Returns a Map with 'isValid' (bool) and 'confidence' (double) and 'detectedLabels' (List<String>)
-  Future<Map<String, dynamic>> validateImageCategory(XFile imageFile, String selectedCategory) async {
+  /// Returns a Map with 'isValid' (bool), 'confidence' (double), and 'detectedLabels' (List<String>)
+  Future<Map<String, dynamic>> validateImageCategory(
+    XFile imageFile,
+    String selectedCategory,
+  ) async {
     try {
-      final inputImage = InputImage.fromFilePath(imageFile.path);
-      final labels = await _imageLabeler.processImage(inputImage);
-
       print('🔍 ML Validation - Category: $selectedCategory');
-      print('🔍 ML Detected ${labels.length} labels:');
-      for (var label in labels) {
-        print('   - ${label.label} (confidence: ${(label.confidence * 100).toStringAsFixed(1)}%)');
-      }
-
-      // Get detected label texts with confidence above threshold
-      final detectedLabels = labels
-          .where((label) => label.confidence >= _minConfidenceThreshold)
-          .map((label) => label.label.toLowerCase())
-          .toList();
+      print('📸 Image: ${imageFile.path}');
+      print('🌐 API: $_apiUrl');
       
       // If category is 'others', always return valid
       if (selectedCategory.toLowerCase() == 'others') {
         return {
           'isValid': true,
           'confidence': 1.0,
-          'detectedLabels': detectedLabels,
+          'detectedLabels': ['others'],
           'message': 'Category "Others" accepts any image'
         };
       }
 
-      // Get expected keywords for the selected category
-      final expectedKeywords = _categoryKeywords[selectedCategory.toLowerCase()] ?? [];
+      // Read image file and convert to base64 (works on web and mobile)
+      final bytes = await imageFile.readAsBytes();
+      final base64Image = base64Encode(bytes);
       
-      if (expectedKeywords.isEmpty) {
-        // Unknown category, treat as valid
-        return {
-          'isValid': true,
-          'confidence': 0.5,
-          'detectedLabels': detectedLabels,
-          'message': 'Unknown category, validation skipped'
-        };
-      }
-
-      // Check if any detected label matches expected keywords
-      double maxConfidence = 0.0;
-      bool isValid = false;
-      String? matchedLabel;
-
-      for (final label in labels) {
-        if (label.confidence < _minConfidenceThreshold) continue;
+      // Call Flask API
+      final response = await http.post(
+        Uri.parse('$_apiUrl/predict'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'image': base64Image,
+          'category': selectedCategory.toLowerCase(),
+        }),
+      ).timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          throw Exception('ML API timeout - please check your internet connection');
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final prediction = jsonDecode(response.body) as Map<String, dynamic>;
         
-        final labelText = label.label.toLowerCase();
-        final confidence = label.confidence;
-
-        for (final keyword in expectedKeywords) {
-          // Stricter matching: keyword must be in label
-          if (labelText == keyword || labelText.contains(keyword)) {
-            isValid = true;
-            if (confidence > maxConfidence) {
-              maxConfidence = confidence;
-              matchedLabel = label.label;
-            }
-          }
+        // Check for errors
+        if (prediction.containsKey('error')) {
+          throw Exception(prediction['error']);
         }
-      }
-
-      if (isValid) {
-        print('✅ MATCH: "$matchedLabel" (${(maxConfidence * 100).toStringAsFixed(1)}%)');
+        
+        final isValid = prediction['is_valid'] as bool;
+        final confidence = (prediction['confidence'] as num).toDouble();
+        final predictedCategory = prediction['predicted_category'] as String;
+        final allPredictions = prediction['all_predictions'] as Map<String, dynamic>;
+        
+        // Create detected labels list
+        final detectedLabels = <String>[];
+        final sortedPredictions = allPredictions.entries.toList()
+          ..sort((a, b) => (b.value as num).compareTo(a.value as num));
+        
+        for (var i = 0; i < 3 && i < sortedPredictions.length; i++) {
+          final entry = sortedPredictions[i];
+          final conf = ((entry.value as num) * 100).toStringAsFixed(0);
+          detectedLabels.add('${entry.key} ($conf%)');
+        }
+        
+        if (isValid) {
+          print('✅ MATCH: "$predictedCategory" (${(confidence * 100).toStringAsFixed(1)}%)');
+        } else {
+          print('❌ NO MATCH. Predicted: $predictedCategory, Expected: $selectedCategory, Confidence: ${(confidence * 100).toStringAsFixed(1)}%');
+        }
+        
+        return {
+          'isValid': isValid,
+          'confidence': confidence,
+          'detectedLabels': detectedLabels,
+          'message': isValid
+              ? 'Image matches category "$selectedCategory"'
+              : 'Image may not match category "$selectedCategory". Detected: $predictedCategory'
+        };
       } else {
-        print('❌ NO MATCH. Detected: ${detectedLabels.take(5).join(", ")}');
+        throw Exception('ML API error: ${response.statusCode}');
       }
-
-      return {
-        'isValid': isValid,
-        'confidence': maxConfidence,
-        'detectedLabels': detectedLabels,
-        'message': isValid 
-            ? 'Image matches category "$selectedCategory"'
-            : 'Image may not match category "$selectedCategory". Detected: ${detectedLabels.take(3).join(", ")}'
-      };
-
+      
     } catch (e) {
       print('❌ ML validation error: $e');
-      // On error, return INVALID to be safe
+      // On error, return valid to not block user
       return {
-        'isValid': false,
+        'isValid': true,
         'confidence': 0.0,
         'detectedLabels': [],
-        'message': 'ML validation failed: $e'
+        'message': 'ML validation unavailable: $e'
       };
     }
   }
 
   void dispose() {
-    _imageLabeler.close();
+    // Cleanup if needed
   }
 }

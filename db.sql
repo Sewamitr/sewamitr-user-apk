@@ -9,6 +9,7 @@ CREATE TABLE users (
   id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
+  role TEXT DEFAULT 'user',
   photo_url TEXT,
   language TEXT DEFAULT 'en',
   total_reports INTEGER DEFAULT 0,
@@ -33,12 +34,13 @@ CREATE POLICY "Users can update own profile" ON users
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.users (id, email, name, language)
+  INSERT INTO public.users (id, email, name, language, role)
   VALUES (
     new.id, 
     new.email, 
     COALESCE(new.raw_user_meta_data->>'name', 'User'),
-    COALESCE(new.raw_user_meta_data->>'language', 'en')
+    COALESCE(new.raw_user_meta_data->>'language', 'en'),
+    'user'
   );
   RETURN new;
 END;
@@ -65,7 +67,8 @@ CREATE TABLE issues (
   status TEXT DEFAULT 'pending',
   upvotes INTEGER DEFAULT 0,
   progress INTEGER DEFAULT 0,
-  assigned_to TEXT,
+  assigned_to UUID REFERENCES auth.users(id),
+  completed_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

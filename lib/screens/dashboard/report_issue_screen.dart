@@ -162,10 +162,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
   }
 
   Future<void> _processAndAddImage(XFile file) async {
-    if (kIsWeb) {
-      setState(() => _imageFiles.add(file));
-    } else {
-      try {
+    // Process for both web and mobile
+    try {
         print('Processing image: ${file.path}');
         print('Current location: $_latitude, $_longitude');
         
@@ -254,7 +252,6 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
           setState(() => _imageFiles.add(file));
         }
       }
-    }
     
     // Auto-save draft after adding image
     _saveDraft();

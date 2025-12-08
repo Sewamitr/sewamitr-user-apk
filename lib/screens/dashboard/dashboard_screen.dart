@@ -93,10 +93,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final List<Widget> screens = [
       _buildHomeTab(languageService, authService),
+      const MyReportsScreen(),
       const FeedScreen(),
-      // Hidden screens
-       const MyReportsScreen(),
-       const ProfileScreen(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
@@ -123,17 +122,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIcon: const Icon(Icons.home, color: AppTheme.primary),
               label: languageService.translate('home'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.public_outlined),
-              selectedIcon: const Icon(Icons.public, color: AppTheme.primary),
-              label: languageService.translate('feed'),
-            ),
-            Hidden tabs (kept in code for future use)
+            // Hidden tabs 
             NavigationDestination(
               icon: const Icon(Icons.assignment_outlined),
               selectedIcon: const Icon(Icons.assignment, color: AppTheme.primary),
               label: languageService.translate('my_reports'),
             ),
+            NavigationDestination(
+              icon: const Icon(Icons.public_outlined),
+              selectedIcon: const Icon(Icons.public, color: AppTheme.primary),
+              label: languageService.translate('feed'),
+            ),
+            // Hidden tabs 
             NavigationDestination(
               icon: const Icon(Icons.person_outlined),
               selectedIcon: const Icon(Icons.person, color: AppTheme.primary),
