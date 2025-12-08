@@ -17,6 +17,11 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    // Suppress warnings about obsolete Java versions from dependencies
+    tasks.withType<JavaCompile> {
+        options.compilerArgs.add("-Xlint:-options")
+    }
+
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
