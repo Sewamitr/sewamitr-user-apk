@@ -340,10 +340,10 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      Row(
+                      const Row(
                         children: [
                           Icon(Icons.chevron_right, size: 20, color: AppTheme.primary),
-                          const SizedBox(width: 4),
+                          SizedBox(width: 4),
                           Text(
                             'View Details',
                             style: TextStyle(

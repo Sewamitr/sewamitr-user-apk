@@ -80,8 +80,6 @@ class IssueService {
         .eq('user_id', userId)
         .order('created_at', ascending: false);
     
-    if (response == null) return [];
-    
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
         .toList();
@@ -92,8 +90,6 @@ class IssueService {
         .from('issues')
         .select()
         .order('created_at', ascending: false);
-    
-    if (response == null) return [];
 
     return (response as List)
         .map((data) => IssueModel.fromMap(data))
@@ -107,8 +103,6 @@ class IssueService {
           .select()
           .eq('id', issueId)
           .single();
-      
-      if (response == null) return null;
       
       return IssueModel.fromMap(response);
     } catch (e) {
@@ -197,8 +191,6 @@ class IssueService {
           .from('votes')
           .select('issue_id')
           .eq('user_id', userId);
-      
-      if (response == null) return {};
 
       return (response as List)
           .map((data) => data['issue_id'].toString())
@@ -236,8 +228,6 @@ class IssueService {
           .select('*')
           .eq('issue_id', issueId)
           .order('created_at', ascending: false);
-      
-      if (response == null) return [];
       
       // Fetch user names for each comment
       final comments = <Map<String, dynamic>>[];
@@ -306,8 +296,6 @@ class IssueService {
           .from('comments')
           .select('id')
           .eq('issue_id', issueId);
-      
-      if (response == null) return 0;
       return (response as List).length;
     } catch (e) {
       return 0;
@@ -354,8 +342,6 @@ class IssueService {
           .eq('issue_id', issueId)
           .order('created_at', ascending: true);
       
-      if (response == null) return [];
-      
       return (response as List)
           .map((data) => IssueUpdateModel.fromMap(data))
           .toList();
@@ -371,8 +357,6 @@ class IssueService {
           .from('issue_updates')
           .select('id')
           .eq('issue_id', issueId);
-      
-      if (response == null) return 0;
       return (response as List).length;
     } catch (e) {
       return 0;

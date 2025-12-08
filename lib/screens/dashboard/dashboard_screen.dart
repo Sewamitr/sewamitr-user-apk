@@ -293,7 +293,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.volunteer_activism, color: Colors.white, size: 16),
+                                const Icon(Icons.volunteer_activism, color: Colors.white, size: 16),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Making your community better',

@@ -149,7 +149,7 @@ class FCMService {
       playSound: true,
       enableVibration: true,
       enableLights: true,
-      ledColor: Color(0xFF2196F3),
+      ledColor: const Color(0xFF2196F3),
       showBadge: true,
     );
 

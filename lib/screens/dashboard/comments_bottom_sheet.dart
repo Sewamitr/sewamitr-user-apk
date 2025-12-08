@@ -8,7 +8,7 @@ import '../../theme/app_theme.dart';
 class CommentsBottomSheet extends StatefulWidget {
   final IssueModel issue;
 
-  const CommentsBottomSheet({required this.issue});
+  const CommentsBottomSheet({super.key, required this.issue});
 
   @override
   State<CommentsBottomSheet> createState() => _CommentsBottomSheetState();
