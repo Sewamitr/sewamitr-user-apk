@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 
 class PriorityService {
-  static const String _apiUrl = 'https://im-di4blo-priority.hf.space/predict';
+  static const String _apiUrl = 'you_deployed_model_url';
   static const Duration _timeout = Duration(seconds: 5);
 
   /// Predicts the priority level of an issue based on an image

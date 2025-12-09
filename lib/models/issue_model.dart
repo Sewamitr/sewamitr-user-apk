@@ -49,9 +49,9 @@ class IssueModel {
     return IssueModel(
       id: map['id']?.toString(),
       userId: map['user_id'] ?? '',
-      cityId: map['city_id'],
-      wardId: map['ward_id'],
-      zoneId: map['zone_id'],
+      // cityId: map['city_id'],  // TODO: Uncomment when city_id column is added to database
+      // wardId: map['ward_id'],  // TODO: Uncomment when ward_id column is added to database
+      // zoneId: map['zone_id'],  // TODO: Uncomment when zone_id column is added to database
       category: map['category'] ?? '',
       description: map['description'] ?? '',
       latitude: (map['latitude'] ?? 0.0).toDouble(),
@@ -74,9 +74,9 @@ class IssueModel {
   Map<String, dynamic> toMap() {
     return {
       'user_id': userId,
-      'city_id': cityId,
-      'ward_id': wardId,
-      'zone_id': zoneId,
+      // 'city_id': cityId,  // TODO: Uncomment when city_id column is added to database
+      // 'ward_id': wardId,  // TODO: Uncomment when ward_id column is added to database
+      // 'zone_id': zoneId,  // TODO: Uncomment when zone_id column is added to database
       'category': category,
       'description': description,
       'latitude': latitude,

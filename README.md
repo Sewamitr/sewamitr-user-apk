@@ -123,6 +123,7 @@ lib/
 ### 2. AI & Smart Features
 - **🤖 SewaMitr Bot**: Integrated AI chatbot for user assistance and FAQs.
 - **👁️ ML Validation**: Server-side image classification using YOLOv8 hosted on Hugging Face Spaces.
+- **🎯 AI Priority Assignment**: Automatic priority detection (High/Medium/Low) based on issue image analysis using MobileNetV2.
 - **🔒 VPN Security**: Detects and restricts access if VPN is active to ensure local reporting.
 
 ### 3. Community Feed

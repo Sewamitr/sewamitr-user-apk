@@ -19,7 +19,7 @@ class MyReportsScreen extends StatefulWidget {
 class _MyReportsScreenState extends State<MyReportsScreen> {
   List<IssueModel> _myIssues = [];
   bool _isLoading = true;
-  String _selectedFilter = 'all'; // all, pending, in_progress, completed
+  String _selectedFilter = 'all';
 
   @override
   void initState() {
