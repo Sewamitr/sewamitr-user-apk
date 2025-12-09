@@ -15,6 +15,7 @@ import '../../services/location_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/ml_service.dart';
 import '../../services/draft_service.dart';
+import '../../services/priority_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/animations.dart';
 import '../../utils/image_optimizer.dart';
@@ -967,6 +968,13 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
     try {
       final authService = context.read<AuthService>();
       final issueService = IssueService();
+      final priorityService = PriorityService();
+
+      // Predict priority from first image if available
+      String predictedPriority = 'medium';
+      if (_imageFiles.isNotEmpty) {
+        predictedPriority = await priorityService.predictPriority(_imageFiles.first);
+      }
 
       final issue = IssueModel(
         userId: authService.currentUser!.id,
@@ -977,6 +985,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> with SingleTicker
         address: _address,
         mediaUrls: [],
         audioUrl: null,
+        priority: predictedPriority,
         createdAt: DateTime.now(),
         status: 'pending',
       );
